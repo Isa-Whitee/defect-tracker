@@ -56,20 +56,30 @@ python analyze.py         # prints the report above
 python chart.py           # saves the Pareto chart to docs/pareto.png
 ```
 
+### Options
+
+```bash
+python analyze.py --line C            # report on Line C only
+python analyze.py --csv my_data.csv   # read a different inspection file
+python analyze.py --help              # list all options
+```
+
+For example, `--line C` shows that Line C alone has a 10.3% defect rate and a p95 cycle time of 70.9 s, compared with 65.1 s for the whole plant.
+
 ## Tests
 
 ```bash
 pytest
 ```
 
-The tests in `tests/test_analyze.py` run each calculation on an eight-part dataset whose expected answers are worked out by hand in the comments.
+The tests in `tests/test_analyze.py` run each calculation on an eight-part dataset whose expected answers are worked out by hand in the comments. They also check the line filter and the command-line options.
 
 ## Project layout
 
 | File | Purpose |
 |---|---|
 | `generate_data.py` | Creates the synthetic inspection CSV |
-| `analyze.py` | Calculates and prints defect rates, the Pareto ranking and cycle-time stats |
+| `analyze.py` | Calculates and prints defect rates, the Pareto ranking and cycle-time stats, with `--line` and `--csv` options |
 | `chart.py` | Draws the Pareto chart with matplotlib |
 | `tests/test_analyze.py` | pytest tests for the calculations |
 | `requirements.txt` | Pinned library versions (matplotlib, pytest) |

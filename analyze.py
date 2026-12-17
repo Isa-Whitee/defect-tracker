@@ -1,11 +1,15 @@
 """Report defect rate by line, a Pareto ranking of defects, and cycle time.
 
 Run it with:  python3 analyze.py
+Options:      --line C            report on one production line only
+              --csv other.csv     read a different inspection file
 Input:        data/inspections.csv (make it with generate_data.py)
 """
 
+import argparse
 import csv
 import math
+import sys
 from collections import Counter
 from pathlib import Path
 
@@ -19,6 +23,11 @@ def load_rows(path):
     for row in rows:
         row["cycle_time_sec"] = float(row["cycle_time_sec"])
     return rows
+
+
+def filter_by_line(rows, line):
+    """Keep only the rows from one production line."""
+    return [row for row in rows if row["line"] == line]
 
 
 def defect_rate_by_line(rows):
@@ -53,8 +62,34 @@ def cycle_time_stats(rows):
     return sum(times) / len(times), percentile(times, 95)
 
 
-def main():
-    rows = load_rows(CSV_PATH)
+def parse_args(argv=None):
+    """Read the command-line options."""
+    parser = argparse.ArgumentParser(
+        description="Report defect rate, Pareto ranking and cycle time."
+    )
+    parser.add_argument(
+        "--csv", type=Path, default=CSV_PATH,
+        help=f"inspection CSV to read (default: {CSV_PATH})",
+    )
+    parser.add_argument(
+        "--line", help="only report on this production line, for example C"
+    )
+    return parser.parse_args(argv)
+
+
+def main(argv=None):
+    args = parse_args(argv)
+
+    if not args.csv.exists():
+        sys.exit(f"CSV not found: {args.csv}\nRun python generate_data.py first.")
+    rows = load_rows(args.csv)
+
+    if args.line:
+        rows = filter_by_line(rows, args.line)
+        if not rows:
+            sys.exit(f"No parts found for line {args.line!r}.")
+        print(f"Line {args.line} only")
+
     print(f"Parts inspected: {len(rows)}\n")
 
     print("Defect rate by line")

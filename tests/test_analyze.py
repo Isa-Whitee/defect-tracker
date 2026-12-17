@@ -5,7 +5,9 @@ import pytest
 from analyze import (
     cycle_time_stats,
     defect_rate_by_line,
+    filter_by_line,
     load_rows,
+    parse_args,
     pareto,
     percentile,
 )
@@ -67,3 +69,19 @@ def test_load_rows_converts_cycle_time_to_number(tmp_path):
     rows = load_rows(csv_file)
     assert len(rows) == 1
     assert rows[0]["cycle_time_sec"] == 41.5
+
+
+def test_filter_by_line_keeps_only_that_line():
+    # Line B is P3, P4, P5 and P6.
+    rows = filter_by_line(make_rows(), "B")
+    assert [row["part_id"] for row in rows] == ["P3", "P4", "P5", "P6"]
+
+
+def test_parse_args_defaults_and_options():
+    defaults = parse_args([])
+    assert defaults.line is None
+    assert defaults.csv.name == "inspections.csv"
+
+    chosen = parse_args(["--line", "C", "--csv", "other.csv"])
+    assert chosen.line == "C"
+    assert chosen.csv.name == "other.csv"
