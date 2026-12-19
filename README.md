@@ -1,16 +1,16 @@
-# Defect and Cycle-Time Tracker
+# Defect Tracker
 
-A small Python tool that reads manufacturing inspection records and reports:
+A little Python tool that chews through factory inspection records and tells you:
 
-- **Defect rate per production line**: which line makes the most defective parts
-- **Pareto ranking of defect types**: which few causes account for most defects
-- **Average and 95th-percentile (p95) cycle time**: typical speed and the slow tail
+- **Which line makes the most bad parts** (defect rate per line)
+- **Which defects matter most** (a Pareto ranking, where a few causes usually make up most of the problems)
+- **How long parts take** (average cycle time, plus the p95 for the slow ones)
 
-All data is synthetic. `generate_data.py` creates it from a fixed random seed, so no real company data is used and every run gives the same results.
+The data's all fake. `generate_data.py` makes it from a fixed seed, so you get the same numbers every time.
 
 ![Pareto chart of defect types](docs/pareto.png)
 
-## Sample output
+## What it spits out
 
 ```
 $ python analyze.py
@@ -34,11 +34,12 @@ Cycle time
   p95:     65.1 s
 ```
 
-In this dataset, Line C has four times the defect rate of Line A, and the top three defect types (scratch, dimensional, porosity) make up about 83% of all defects.
+So Line C is making four times as many bad parts as Line A, and scratches, dimensional issues and porosity
+are about 83% of all defects.
 
-## Setup
+## Getting it running
 
-Requires Python 3. Tested with Python 3.15 on macOS.
+You just need Python 3.
 
 ```bash
 git clone https://github.com/Isa-Whitee/defect-tracker.git
@@ -48,23 +49,21 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-## Usage
+Then:
 
 ```bash
-python generate_data.py   # writes data/inspections.csv (2000 parts)
-python analyze.py         # prints the report above
-python chart.py           # saves the Pareto chart to docs/pareto.png
+python generate_data.py   # makes data/inspections.csv (2000 parts)
+python analyze.py         # prints the report
+python chart.py           # saves the chart to docs/pareto.png
 ```
 
-### Options
+A few options:
 
 ```bash
-python analyze.py --line C            # report on Line C only
-python analyze.py --csv my_data.csv   # read a different inspection file
-python analyze.py --help              # list all options
+python analyze.py --line C            # just Line C
+python analyze.py --csv my_data.csv   # use your own file
+python analyze.py --help              # see everything
 ```
-
-For example, `--line C` shows that Line C alone has a 10.3% defect rate and a p95 cycle time of 70.9 s, compared with 65.1 s for the whole plant.
 
 ## Tests
 
@@ -72,32 +71,22 @@ For example, `--line C` shows that Line C alone has a 10.3% defect rate and a p9
 pytest
 ```
 
-The tests in `tests/test_analyze.py` run each calculation on an eight-part dataset whose expected answers are worked out by hand in the comments. They also check the line filter and the command-line options.
+The tests use a tiny eight-part dataset where the answers are worked out by hand.
 
-## Project layout
+## Your own data
 
-| File | Purpose |
-|---|---|
-| `generate_data.py` | Creates the synthetic inspection CSV |
-| `analyze.py` | Calculates and prints defect rates, the Pareto ranking and cycle-time stats, with `--line` and `--csv` options |
-| `chart.py` | Draws the Pareto chart with matplotlib |
-| `tests/test_analyze.py` | pytest tests for the calculations |
-| `requirements.txt` | Pinned library versions (matplotlib, pytest) |
+If you want to use `--csv`, each row is one part with these columns:
 
-## Data format
-
-Each row of `data/inspections.csv` is one inspected part:
-
-| Column | Example | Meaning |
+| Column | Example | What it is |
 |---|---|---|
-| `part_id` | `P00049` | Unique part ID |
-| `line` | `A` | Production line (A, B or C) |
+| `part_id` | `P00049` | Part ID |
+| `line` | `A` | Production line |
 | `date` | `2026-01-05` | Inspection date |
-| `defect_type` | `scratch` | Defect found, or `none` if the part passed |
-| `cycle_time_sec` | `40.0` | Seconds to produce the part |
+| `defect_type` | `scratch` | The defect, or `none` if it passed |
+| `cycle_time_sec` | `40.0` | Seconds it took to make |
 
-## How the numbers are calculated
+## How the math works
 
-- **Defect rate** = defective parts on a line / all parts on that line × 100.
-- **Pareto ranking** sorts defect types by count and adds a running (cumulative) percent of all defects.
-- **p95** uses the nearest-rank method: sort the times and take the value at position ⌈0.95 × n⌉, so 95% of parts finished at or under it.
+- **Defect rate** is bad parts on a line ÷ all parts on that line.
+- **Pareto** sorts defects by count and keeps a running total percent.
+- **p95** sorts the times and grabs the one at spot ⌈0.95 × n⌉, so 95% of parts were that fast or faster.
